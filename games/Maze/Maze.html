@@ -4,14 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>立体迷宫 · 最长通路</title>
-    <!-- 引入GSAP动画库 -->
-    <script type="importmap">
-        {
-            "imports": {
-                "gsap": "https://unpkg.com/gsap@3.12.5/index.js"
-            }
-        }
-    </script>
     <style>
         /* ========== 原有PC端样式保持不变 ========== */
         * {
@@ -72,6 +64,21 @@
         .main-menu {
             text-align: center;
             padding: 40px 20px;
+        }
+        .back-home {
+            position: absolute;
+            top: 18px;
+            left: 22px;
+            z-index: 20;
+            padding: 6px 14px;
+            border-radius: 30px;
+            background: rgba(0, 0, 0, .3);
+            color: #aae0fc;
+            text-decoration: none;
+            font-size: .9rem;
+        }
+        .back-home:hover {
+            background: rgba(0, 0, 0, .5);
         }
         .main-menu h1 {
             font-size: 3rem;
@@ -635,6 +642,23 @@
             margin-left: 3px;
             opacity: 0.9;
         }
+        .layer-tool {
+            float: right;
+            width: 28px;
+            height: 28px;
+            margin: -2px -2px 0 6px;
+            padding: 0;
+            border: 1px solid #86cad9;
+            border-radius: 50%;
+            background: #2a5768;
+            color: #eafbff;
+            font-size: 1rem;
+            line-height: 1;
+            cursor: pointer;
+        }
+        .layer-tool:hover {
+            background: #3a6f82;
+        }
         .grid-7 {
             display: grid;
             grid-template-columns: repeat(7, 1fr);
@@ -745,6 +769,7 @@
         }
         .action-btn.undo { background: #85603f; }
         .action-btn.undo-five { background: #4a6a5e; }
+        .action-btn.clear { background: #4a6a5e; }
         .action-btn.reset { background: #6f3645; }
         .action-btn.exit { background: #5f3c4a; }
 
@@ -846,15 +871,17 @@
             .layer-label small {
                 font-size: 0.8rem;
             }
-            .blank .rotate-badge {
-                display: inline-block;
+            .layer-tool {
+                width: 34px;
+                height: 34px;
+                margin-top: -4px;
+                font-size: 1.1rem;
+            }
+            .rotate-badge {
                 font-size: 0.8rem;
                 background: rgba(0,0,0,0.6);
                 padding: 2px 5px;
                 border-radius: 8px;
-            }
-            .rotate-badge:not(.blank .rotate-badge) {
-                display: none;
             }
             
             .bottom-control-bar {
@@ -1011,6 +1038,25 @@
                 font-size: 1rem;
             }
         }
+
+        /* 移动端：6 个操作按钮固定 3×2，避免 flex 换行结果随屏宽乱跳 */
+        @media (max-width: 768px) {
+            .bottom-control-bar {
+                display: grid;
+                grid-template-columns: repeat(3, 1fr);
+                gap: 8px;
+                padding: 10px 8px;
+            }
+            .bottom-control-bar .action-buttons {
+                display: contents;
+            }
+            .bottom-control-bar .action-btn {
+                width: 100%;
+                min-width: 0;
+                padding: 12px 4px;
+                font-size: 0.8rem;
+            }
+        }
     </style>
 </head>
 <body>
@@ -1019,6 +1065,7 @@
 
     <!-- 主菜单 -->
     <div id="mainMenu" class="screen main-menu">
+        <a class="back-home" href="../../games.html">← 游戏中心</a>
         <h1>🧩 立体迷宫 · 最长通路</h1>
         <div class="menu-card">
             <div class="slider-group">
@@ -1069,7 +1116,7 @@
                 <li> <strong>操作A/B/C层可交换顺序和旋转</strong>，操作顶层和底层不可交换/旋转</li>
                 <li> 所有操作盘面<strong>均可绘制路径</strong></li>
                 <li class="penalty-text"> 点击操作盘面中底层逻辑为障碍的格子，<span style="color:#ff0000; font-weight:bold;">罚时10秒</span>（期间无法操作）</li>
-                <li> 障碍覆盖率 25%-60%</li>
+                <li> 障碍覆盖率15%-45%</li>
             </ul>
             <div class="difficulty-buttons">
                 <button class="difficulty-btn" id="confirmHardBtn">确认开始</button>
@@ -1087,6 +1134,18 @@
         </div>
     </div>
 
+    <!-- 时间到结算弹窗 -->
+    <div id="timeUpModal" class="modal">
+        <div class="modal-content">
+            <h2>⏰ 时间到</h2>
+            <p style="font-size:1.1rem;">本局记录：<strong id="timeUpSteps">0</strong> 步</p>
+            <div style="display:flex; gap:12px; justify-content:center;">
+                <button class="close-modal" id="timeUpHistoryBtn" style="margin-top:10px;">查看记录</button>
+                <button class="close-modal" id="timeUpBackBtn" style="margin-top:10px;">回主菜单</button>
+            </div>
+        </div>
+    </div>
+
     <!-- 规则弹窗 -->
     <div id="rulesModal" class="modal">
         <div class="modal-content">
@@ -1097,7 +1156,7 @@
                     <ul>
                         <li>左键点击格子画路径（必须从起点开始）</li>
                         <li>左键点击层标题可选中当前层，再点击另一层的层标题可交换顺序（仅中间三层）</li>
-                        <li>右键点击层标题可旋转该层（仅中间三层）<span style="color:#ffaa66;">（移动端双击旋转）</span></li>
+                        <li>点击层标题右侧的↻按钮可旋转该层（仅中间三层；PC也可右键）</li>
                     </ul>
                 </li>
                 <li><strong>难度区别：</strong>
@@ -1152,9 +1211,10 @@
             <div class="action-buttons">
                 <button class="action-btn undo" id="undoBtn">↩ 撤销一步</button>
                 <button class="action-btn undo-five" id="undoFiveBtn">↺ 撤销五步</button>
+                <button class="action-btn clear" id="clearPathBtn">⟲ 清空路径</button>
             </div>
             <div class="action-buttons">
-                <button class="action-btn reset" id="resetPathBtn">⟲ 重置</button>
+                <button class="action-btn reset" id="resetBoardBtn">⟳ 重置层序</button>
                 <button class="action-btn" id="submitGameBtn">✅ 提交</button>
                 <button class="action-btn exit" id="exitGameBtn">⏏️ 退出</button>
             </div>
@@ -1162,9 +1222,7 @@
         <div class="safe-area-bottom"></div>
     </div>
 
-    <script type="module">
-        import gsap from 'gsap';
-
+    <script>
         (function(){
             // 检测移动端
             const isMobile = () => window.innerWidth <= 768 || ('ontouchstart' in window);
@@ -1192,16 +1250,20 @@
             // 无限模式正向计时
             let infiniteTimer = 0;
             let infiniteTimerInterval = null;
+            let infiniteStart = 0;
+            let penaltyTotalMs = 0;
             
             // 本局游戏的最优记录
             let bestValidRecord = null;
             let bestInvalidRecord = null;
             
             let totalSeconds = 45 * 60;
+            let timerDeadline = 0;
             let gameActive = false;
             let timerInterval = null;
             let penaltyInterval = null;
             let penaltyActive = false;
+            let penaltyStartedAt = 0;
             let density = 30;
             let timeLimitMinutes = 45;
             
@@ -1211,11 +1273,6 @@
             let baseLayers = null;
 
             let selectedLayerIndex = -1;
-            
-            // 移动端双击检测
-            let tapTimer = null;
-            let pendingLayer = null;
-            const DOUBLE_TAP_DELAY = 300;
             
             // 层间高亮开关
             let layerHighlightEnabled = true;
@@ -1249,6 +1306,10 @@
             const previewModal = document.getElementById('previewModal');
             const closePreviewBtn = document.getElementById('closePreviewBtn');
             const previewContent = document.getElementById('previewContent');
+            const timeUpModal = document.getElementById('timeUpModal');
+            const timeUpSteps = document.getElementById('timeUpSteps');
+            const timeUpHistoryBtn = document.getElementById('timeUpHistoryBtn');
+            const timeUpBackBtn = document.getElementById('timeUpBackBtn');
             const modeIndicator = document.getElementById('modeIndicator');
             
             const gameTimerSpan = document.getElementById('gameTimer');
@@ -1257,7 +1318,8 @@
             const gameGridContainer = document.getElementById('gameGridContainer');
             const undoBtn = document.getElementById('undoBtn');
             const undoFiveBtn = document.getElementById('undoFiveBtn');
-            const resetPathBtn = document.getElementById('resetPathBtn');
+            const clearPathBtn = document.getElementById('clearPathBtn');
+            const resetBoardBtn = document.getElementById('resetBoardBtn');
             const submitGameBtn = document.getElementById('submitGameBtn');
             const exitGameBtn = document.getElementById('exitGameBtn');
 
@@ -1293,12 +1355,15 @@
 
             function startInfiniteTimer() {
                 if (infiniteTimerInterval) clearInterval(infiniteTimerInterval);
+                infiniteStart = Date.now();
+                penaltyTotalMs = 0;
                 infiniteTimer = 0;
                 infiniteTimerInterval = setInterval(() => {
-                    if (gameActive && isInfiniteMode && !penaltyActive) {
-                        infiniteTimer++;
+                    if (gameActive && isInfiniteMode) {
+                        // 用起始时间戳求差；罚时期间冻结计时，符合原有设计
+                        infiniteTimer = Math.max(0, Math.floor((Date.now() - infiniteStart - penaltyTotalMs) / 1000));
                     }
-                }, 1000);
+                }, 500);
             }
 
             function stopInfiniteTimer() {
@@ -1566,6 +1631,7 @@
             function startPenalty() {
                 if (penaltyActive) return;
                 penaltyActive = true;
+                penaltyStartedAt = Date.now();
                 penaltyModal.style.display = 'flex';
                 let timeLeft = 10;
                 penaltyTimer.innerText = timeLeft;
@@ -1576,12 +1642,34 @@
                         clearInterval(penaltyInterval);
                         penaltyModal.style.display = 'none';
                         penaltyActive = false;
+                        // 无限模式的计时冻结罚时这一段
+                        penaltyTotalMs += Date.now() - penaltyStartedAt;
                         if (isTimeOutPending && totalSeconds <= 0) {
                             isTimeOutPending = false;
                             handleTimeOut();
                         }
                     }
                 }, 1000);
+            }
+
+            // 生成一条历史记录：提交 / 超时 / 退出共用，保证层序与路径都取当前状态
+            function createRecord(status, steps, path) {
+                const timeSpent = isInfiniteMode ? infiniteTimer : (timeLimitMinutes * 60 - totalSeconds);
+                return {
+                    id: Date.now() + Math.random(),
+                    timestamp: new Date().toLocaleTimeString(),
+                    date: new Date().toLocaleDateString(),
+                    mode: currentMode,
+                    rows: ROWS,
+                    cols: COLS,
+                    status,
+                    bestLength: steps,
+                    timeSpent: isInfiniteMode ? formatInfiniteTime(timeSpent) : formatTime(timeSpent),
+                    initialLayers: baseLayers ? baseLayers.map(l => l.map(row => [...row])) : null,
+                    submittedPath: path && path.length ? path.map(p => ({ ...p })) : null,
+                    finalOrder: [...order],
+                    finalRotations: [...rotations]
+                };
             }
 
             function handleTimeOut() {
@@ -1595,30 +1683,14 @@
                     historyRecords.push(bestInvalidRecord);
                     saveHistoryToStorage();
                 } else if (!hasSubmitted) {
-                    let timeSpent = isInfiniteMode ? infiniteTimer : (timeLimitMinutes * 60 - totalSeconds);
-                    let record = {
-                        id: Date.now() + Math.random(),
-                        timestamp: new Date().toLocaleTimeString(),
-                        date: new Date().toLocaleDateString(),
-                        mode: currentMode,
-                        rows: ROWS,
-                        cols: COLS,
-                        status: '未完成',
-                        bestLength: 0,
-                        timeSpent: isInfiniteMode ? formatInfiniteTime(timeSpent) : formatTime(timeSpent),
-                        initialLayers: baseLayers ? baseLayers.map(l => l.map(row => [...row])) : null,
-                        submittedPath: null,
-                        finalOrder: [1, 2, 3],
-                        finalRotations: [0, 0, 0]
-                    };
-                    historyRecords.push(record);
+                    historyRecords.push(createRecord('未完成', getPathSteps(), pathPositions));
                     saveHistoryToStorage();
                 }
                 updateHistoryListDisplay();
-                alert('时间到！');
-                mainMenu.classList.remove('hidden');
-                gameScreen.classList.add('hidden');
                 stopInfiniteTimer();
+                const latest = historyRecords[historyRecords.length - 1];
+                timeUpSteps.innerText = latest ? latest.bestLength : 0;
+                timeUpModal.style.display = 'flex';
             }
 
             function newGame(mode, dens, timeMin, infinite) {
@@ -1700,19 +1772,14 @@
                 }
             }
 
-            function resetToInitial() {
-                if (!baseLayers) return;
+            // 重置层序与旋转（同时清空路径）
+            function resetBoard() {
+                if (!gameActive || penaltyActive || !baseLayers) return;
+                const hadPath = pathPositions.length > 0;
                 order = [1, 2, 3];
                 rotations = [0, 0, 0];
-                if (currentMode === 'easy') {
-                    currentLayers = rebuildFromBase(baseLayers);
-                } else {
-                    updateBlankLayers();
-                }
-                pathPositions = [];
-                selectedLayerIndex = -1;
-                renderGrid();
-                updateUndoFiveButton();
+                applyMiddleChange();
+                showMessage(hadPath ? '层序已重置，路径已清空' : '层序已重置');
             }
 
             function applyMiddleChange() {
@@ -1728,67 +1795,38 @@
                 updateUndoFiveButton();
             }
 
-            // 移动端层标题处理：0.3秒内双击旋转，否则交换
-            function handleMobileLayerTap(layer, labelElement) {
-                const swappable = getSwappableLayers();
-                if (!swappable.includes(layer)) return;
-                
-                if (tapTimer === null) {
-                    tapTimer = setTimeout(() => {
-                        // 超过300ms，执行交换操作
-                        if (pendingLayer !== null) {
-                            if (selectedLayerIndex === -1) {
-                                selectedLayerIndex = pendingLayer;
-                                updateSelectedHighlight();
-                                showMessage(`已选择 ${labelElement.innerText.split(' ')[0]}，点击其他层交换`);
-                            } else if (selectedLayerIndex === pendingLayer) {
-                                selectedLayerIndex = -1;
-                                updateSelectedHighlight();
-                                showMessage('已取消选择');
-                            } else {
-                                const cards = document.querySelectorAll('.layer-card');
-                                const card1 = cards[selectedLayerIndex];
-                                const card2 = cards[pendingLayer];
-                                const slot1 = currentMode === 'easy' ? selectedLayerIndex - 1 : selectedLayerIndex - 6;
-                                const slot2 = currentMode === 'easy' ? pendingLayer - 1 : pendingLayer - 6;
-                                [order[slot1], order[slot2]] = [order[slot2], order[slot1]];
-                                [rotations[slot1], rotations[slot2]] = [rotations[slot2], rotations[slot1]];
-                                if (card1 && card2) {
-                                    gsap.to(card1, {
-                                        x: card2.offsetLeft - card1.offsetLeft,
-                                        y: card2.offsetTop - card1.offsetTop,
-                                        duration: 0.3,
-                                        ease: "power2.inOut",
-                                        onComplete: () => { gsap.set(card1, { x: 0, y: 0 }); applyMiddleChange(); }
-                                    });
-                                    gsap.to(card2, {
-                                        x: card1.offsetLeft - card2.offsetLeft,
-                                        y: card1.offsetTop - card2.offsetTop,
-                                        duration: 0.3,
-                                        ease: "power2.inOut",
-                                        onComplete: () => { gsap.set(card2, { x: 0, y: 0 }); }
-                                    });
-                                } else {
-                                    applyMiddleChange();
-                                }
-                                selectedLayerIndex = -1;
-                                showMessage('层交换完成');
-                            }
-                            pendingLayer = null;
-                        }
-                        tapTimer = null;
-                    }, DOUBLE_TAP_DELAY);
-                    pendingLayer = layer;
-                } else {
-                    // 第二次点击（300ms内）：执行旋转
-                    clearTimeout(tapTimer);
-                    tapTimer = null;
-                    const slot = currentMode === 'easy' ? layer - 1 : layer - 6;
-                    rotations[slot] = (rotations[slot] + 1) % 4;
-                    applyMiddleChange();
-                    showMessage(`旋转 ${rotations[slot]*90}°`);
-                    pendingLayer = null;
-                }
+            // 卡片交换动画：A、B 互换位置，两张都结束后回调
+            // 回调不依赖动画一定播完：动画被中断/后台标签页不触发 onfinish 时，兜底定时器仍保证层序生效
+            function animateSwap(cardA, cardB, onDone) {
+                let done = false;
+                const finish = () => { if (done) return; done = true; onDone(); };
+                if (!cardA || !cardB || typeof cardA.animate !== 'function') { finish(); return; }
+                const dx = cardB.offsetLeft - cardA.offsetLeft;
+                const dy = cardB.offsetTop - cardA.offsetTop;
+                if (dx === 0 && dy === 0) { finish(); return; }
+                const opts = { duration: 300, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards' };
+                let finished = 0;
+                const one = () => { if (++finished === 2) finish(); };
+                cardA.animate(
+                    [{ transform: 'translate(0, 0)' }, { transform: `translate(${dx}px, ${dy}px)` }],
+                    opts
+                ).onfinish = one;
+                cardB.animate(
+                    [{ transform: 'translate(0, 0)' }, { transform: `translate(${-dx}px, ${-dy}px)` }],
+                    opts
+                ).onfinish = one;
+                setTimeout(finish, 420);
+            }
+
+            // 旋转某个可交换层（仅中间三层），并提示路径是否被清空
+            function rotateLayer(layer) {
+                const slot = currentMode === 'easy' ? layer - 1 : layer - 6;
+                if (slot < 0 || slot > 2) return;
+                const hadPath = pathPositions.length > 0;
+                rotations[slot] = (rotations[slot] + 1) % 4;
+                applyMiddleChange();
+                const deg = rotations[slot] * 90;
+                showMessage(hadPath ? `旋转 ${deg}°，路径已清空` : `旋转 ${deg}°`);
             }
 
             function handleLayerLabelClick(e) {
@@ -1796,24 +1834,20 @@
                 const label = e.currentTarget;
                 const layer = parseInt(label.dataset.layer);
                 
-                // 移动端：使用200ms判断逻辑
-                if (isMobile()) {
-                    e.stopPropagation();
-                    handleMobileLayerTap(layer, label);
-                    return;
-                }
-                
-                // PC端：交换逻辑
+                // 只处理可交换的中间三层；PC 与移动端逻辑一致
                 const swappable = getSwappableLayers();
                 if (!swappable.includes(layer)) return;
                 
                 if (selectedLayerIndex === -1) {
                     selectedLayerIndex = layer;
                     updateSelectedHighlight();
+                    showMessage('已选择该层，再点另一层即可交换');
                 } else if (selectedLayerIndex === layer) {
                     selectedLayerIndex = -1;
                     updateSelectedHighlight();
+                    showMessage('已取消选择');
                 } else {
+                    const hadPath = pathPositions.length > 0;
                     const cards = document.querySelectorAll('.layer-card');
                     const card1 = cards[selectedLayerIndex];
                     const card2 = cards[layer];
@@ -1821,21 +1855,9 @@
                     const slot2 = currentMode === 'easy' ? layer - 1 : layer - 6;
                     [order[slot1], order[slot2]] = [order[slot2], order[slot1]];
                     [rotations[slot1], rotations[slot2]] = [rotations[slot2], rotations[slot1]];
-                    gsap.to(card1, {
-                        x: card2.offsetLeft - card1.offsetLeft,
-                        y: card2.offsetTop - card1.offsetTop,
-                        duration: 0.3,
-                        ease: "power2.inOut",
-                        onComplete: () => { gsap.set(card1, { x: 0, y: 0 }); applyMiddleChange(); }
-                    });
-                    gsap.to(card2, {
-                        x: card1.offsetLeft - card2.offsetLeft,
-                        y: card1.offsetTop - card2.offsetTop,
-                        duration: 0.3,
-                        ease: "power2.inOut",
-                        onComplete: () => { gsap.set(card2, { x: 0, y: 0 }); }
-                    });
+                    animateSwap(card1, card2, applyMiddleChange);
                     selectedLayerIndex = -1;
+                    showMessage(hadPath ? '层交换完成，路径已清空' : '层交换完成');
                 }
             }
 
@@ -1846,22 +1868,17 @@
                 });
             }
 
-            // 保存和恢复滚动位置的函数
-            let savedScrollPositions = [];
-            
-            function saveScrollPositions() {
-                if (!isMobile()) return;
-                const containers = document.querySelectorAll('.layers-row');
-                savedScrollPositions = Array.from(containers).map(c => c ? c.scrollLeft : 0);
+            // 保存/恢复横向滚动位置：不按设备判断，只看容器是否真的溢出
+            // （769-1024px 的非触屏 PC 也会走横向滚动布局，旧逻辑会漏掉这批窗口）
+            function captureScrollPositions() {
+                return Array.from(document.querySelectorAll('.layers-row')).map(c => c.scrollLeft);
             }
             
-            function restoreScrollPositions() {
-                if (!isMobile()) return;
+            function restoreScrollPositions(positions) {
                 requestAnimationFrame(() => {
-                    const containers = document.querySelectorAll('.layers-row');
-                    containers.forEach((container, index) => {
-                        if (container && savedScrollPositions[index] !== undefined) {
-                            container.scrollLeft = savedScrollPositions[index];
+                    document.querySelectorAll('.layers-row').forEach((container, index) => {
+                        if (container.scrollWidth > container.clientWidth + 1 && positions[index] != null) {
+                            container.scrollLeft = positions[index];
                         }
                     });
                 });
@@ -1886,20 +1903,18 @@
                 const lastPos = pathPositions[pathPositions.length - 1];
                 if (!lastPos) return;
                 
-                const totalLayers = currentMode === 'easy' ? 5 : 10;
-                
+                // 只在可操作层之间高亮；困难模式的 0-4 是只读参考盘，不能落子
+                const drawable = getDrawableLayers();
+
                 // 检查上下层
                 for (const deltaLayer of [-1, 1]) {
                     const targetLayer = lastPos.layer + deltaLayer;
-                    if (targetLayer < 0 || targetLayer >= totalLayers) continue;
+                    if (!drawable.includes(targetLayer)) continue;
                     
                     // 获取目标层的格子数据
-                    let targetLayerData;
-                    if (currentMode === 'easy') {
-                        targetLayerData = currentLayers[targetLayer];
-                    } else {
-                        targetLayerData = targetLayer < 5 ? baseLayers[targetLayer] : blankLayers[targetLayer - 5];
-                    }
+                    const targetLayerData = currentMode === 'easy'
+                        ? currentLayers[targetLayer]
+                        : blankLayers[targetLayer - 5];
                     
                     // 检查同坐标格子是否可通行（不是障碍）
                     if (targetLayerData && targetLayerData[lastPos.r] && targetLayerData[lastPos.r][lastPos.c] !== undefined) {
@@ -1922,7 +1937,7 @@
 
             function renderGrid() {
                 // 保存当前滚动位置
-                saveScrollPositions();
+                const scrollPositions = captureScrollPositions();
                 
                 if (currentMode === 'easy') {
                     let html = '<div class="layers-row">';
@@ -1949,34 +1964,31 @@
                     const swappable = getSwappableLayers();
                     if (swappable.includes(layer)) {
                         label.addEventListener('click', handleLayerLabelClick);
-                        // PC端右键旋转
+                        // PC端右键旋转；移动端用层标题上的 ↻ 按钮
                         if (!isMobile()) {
                             label.addEventListener('contextmenu', (e) => {
                                 if (penaltyActive) return;
                                 e.preventDefault();
                                 e.stopPropagation();
-                                const slot = currentMode === 'easy' ? layer - 1 : layer - 6;
-                                rotations[slot] = (rotations[slot] + 1) % 4;
-                                applyMiddleChange();
+                                rotateLayer(layer);
                             });
                         }
                     }
+                });
+
+                document.querySelectorAll('.layer-tool').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        if (penaltyActive) return;
+                        rotateLayer(parseInt(btn.dataset.rotate));
+                    });
                 });
                 
                 updateSelectedHighlight();
                 updateStepsDisplay();
                 
-                // 恢复滚动位置
-                if (isMobile()) {
-                    requestAnimationFrame(() => {
-                        const containers = document.querySelectorAll('.layers-row');
-                        containers.forEach((container, index) => {
-                            if (container && savedScrollPositions[index] !== undefined) {
-                                container.scrollLeft = savedScrollPositions[index];
-                            }
-                        });
-                    });
-                }
+                // 恢复滚动位置（容器没有溢出时什么也不做）
+                restoreScrollPositions(scrollPositions);
                 
                 // 应用层间高亮
                 setTimeout(() => {
@@ -2009,16 +2021,16 @@
                     }
                 }
                 
-                let abcHint = getABCLabel(layerIndex);
-                let rotateHint = '';
-                if (currentMode === 'hard' && layerIndex >= 6 && layerIndex <= 8) {
-                    const slot = layerIndex - 6;
-                    rotateHint = `${rotations[slot]*90}°`;
-                }
+                const abcHint = getABCLabel(layerIndex);
+                const canRotate = getSwappableLayers().includes(layerIndex);
+                const rotateSlot = currentMode === 'easy' ? layerIndex - 1 : layerIndex - 6;
+                const rotateDeg = canRotate ? rotations[rotateSlot] * 90 : 0;
                 
                 let html = `<div class="${cardClass}" data-layer-index="${layerIndex}">`;
-                html += `<div class="layer-label" data-layer="${layerIndex}" data-slot="${layerIndex-1}">${layerName} <small>${abcHint}</small>`;
-                if (rotateHint) html += ` <span class="rotate-badge">${rotateHint}</span>`;
+                html += `<div class="layer-label" data-layer="${layerIndex}" data-slot="${layerIndex-1}">`;
+                html += `<span class="layer-name">${layerName}</span> <small>${abcHint}</small>`;
+                if (canRotate && rotateDeg) html += `<span class="rotate-badge">${rotateDeg}°</span>`;
+                if (canRotate) html += `<button type="button" class="layer-tool" data-rotate="${layerIndex}" title="旋转 90°" aria-label="旋转该层 90 度">↻</button>`;
                 html += `</div>`;
                 
                 const gridClass = ROWS === 7 ? 'grid-7' : 'grid-9';
@@ -2171,10 +2183,15 @@
                 }
             }
 
-            function resetPath() {
+            // 只清空路径，保留层序与旋转
+            function clearPath() {
                 if (!gameActive || penaltyActive) return;
-                resetToInitial();
+                if (pathPositions.length === 0) return;
+                pathPositions = [];
+                selectedLayerIndex = -1;
+                renderGrid();
                 updateUndoFiveButton();
+                showMessage('路径已清空');
             }
 
             function updateBestRecord(steps, isValid, currentPath, currentOrder, currentRotations) {
@@ -2260,23 +2277,7 @@
                         historyRecords.push(bestInvalidRecord);
                         saveHistoryToStorage();
                     } else if (!hasSubmitted) {
-                        let timeSpent = isInfiniteMode ? infiniteTimer : (timeLimitMinutes * 60 - totalSeconds);
-                        let record = {
-                            id: Date.now() + Math.random(),
-                            timestamp: new Date().toLocaleTimeString(),
-                            date: new Date().toLocaleDateString(),
-                            mode: currentMode,
-                            rows: ROWS,
-                            cols: COLS,
-                            status: '未完成',
-                            bestLength: 0,
-                            timeSpent: isInfiniteMode ? formatInfiniteTime(timeSpent) : formatTime(timeSpent),
-                            initialLayers: baseLayers ? baseLayers.map(l => l.map(row => [...row])) : null,
-                            submittedPath: null,
-                            finalOrder: [1, 2, 3],
-                            finalRotations: [0, 0, 0]
-                        };
-                        historyRecords.push(record);
+                        historyRecords.push(createRecord('未完成', getPathSteps(), pathPositions));
                         saveHistoryToStorage();
                     }
                     updateHistoryListDisplay();
@@ -2429,40 +2430,58 @@
 
             function startTimer() {
                 if (timerInterval) clearInterval(timerInterval);
-                timerInterval = setInterval(() => {
-                    if (!gameActive || isInfiniteMode) return;
-                    if (totalSeconds <= 0) {
-                        if (penaltyActive) {
-                            isTimeOutPending = true;
-                            return;
-                        }
-                        totalSeconds = 0;
-                        gameTimerSpan.innerText = formatTime(totalSeconds);
-                        handleTimeOut();
+                timerDeadline = Date.now() + totalSeconds * 1000;
+                timerInterval = setInterval(tickTimer, 100);
+                tickTimer();
+            }
+
+            // 每 tick 用截止时间反算剩余，避免后台标签页被降频时"按 tick 数计时"变慢
+            function tickTimer() {
+                if (!gameActive || isInfiniteMode) return;
+                const remaining = Math.max(0, (timerDeadline - Date.now()) / 1000);
+                totalSeconds = remaining;
+                gameTimerSpan.innerText = formatTime(remaining);
+                if (remaining <= 0) {
+                    if (penaltyActive) {
+                        isTimeOutPending = true;
                         return;
                     }
-                    totalSeconds -= 0.1;
-                    if (totalSeconds < 0) totalSeconds = 0;
-                    gameTimerSpan.innerText = formatTime(totalSeconds);
-                }, 100);
+                    handleTimeOut();
+                }
             }
+
+            // 从后台切回前台时立刻校准一次
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden) tickTimer();
+            });
 
             function updateTimerDisplay() {
                 gameTimerSpan.innerText = formatTime(totalSeconds);
             }
 
+            // 本地存储可能因隐私模式/配额满/站点数据被禁而抛错，兜底避免中断游戏流程
+            let storageAvailable = true;
+
             function saveHistoryToStorage() {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(historyRecords));
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(historyRecords));
+                } catch (e) {
+                    if (storageAvailable) {
+                        storageAvailable = false;
+                        showMessage('本地存储不可用，本局记录仅保留在当前页面');
+                    }
+                }
             }
 
             function loadHistoryFromStorage() {
-                const stored = localStorage.getItem(STORAGE_KEY);
-                if (stored) {
-                    try {
-                        historyRecords = JSON.parse(stored);
-                    } catch(e) {
-                        historyRecords = [];
-                    }
+                try {
+                    const stored = localStorage.getItem(STORAGE_KEY);
+                    const parsed = stored ? JSON.parse(stored) : [];
+                    historyRecords = Array.isArray(parsed)
+                        ? parsed.filter(r => r && typeof r === 'object')
+                        : [];
+                } catch (e) {
+                    historyRecords = [];
                 }
                 updateHistoryListDisplay();
             }
@@ -2473,10 +2492,25 @@
 
             undoBtn.addEventListener('click', undo);
             undoFiveBtn.addEventListener('click', undoFive);
-            resetPathBtn.addEventListener('click', resetPath);
+            clearPathBtn.addEventListener('click', clearPath);
+            resetBoardBtn.addEventListener('click', resetBoard);
             submitGameBtn.addEventListener('click', submitPath);
             exitGameBtn.addEventListener('click', exitGame);
             closePreviewBtn.addEventListener('click', () => { previewModal.style.display = 'none'; });
+
+            timeUpHistoryBtn.addEventListener('click', () => {
+                timeUpModal.style.display = 'none';
+                gameScreen.classList.add('hidden');
+                mainMenu.classList.add('hidden');
+                historyScreen.classList.remove('hidden');
+                updateHistoryListDisplay();
+            });
+
+            timeUpBackBtn.addEventListener('click', () => {
+                timeUpModal.style.display = 'none';
+                gameScreen.classList.add('hidden');
+                mainMenu.classList.remove('hidden');
+            });
             
             window.addEventListener('keydown', (e) => {
                 if (e.key === 'Escape' && previewModal.style.display === 'flex') previewModal.style.display = 'none';
