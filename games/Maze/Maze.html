@@ -65,21 +65,6 @@
             text-align: center;
             padding: 40px 20px;
         }
-        .back-home {
-            position: absolute;
-            top: 18px;
-            left: 22px;
-            z-index: 20;
-            padding: 6px 14px;
-            border-radius: 30px;
-            background: rgba(0, 0, 0, .3);
-            color: #aae0fc;
-            text-decoration: none;
-            font-size: .9rem;
-        }
-        .back-home:hover {
-            background: rgba(0, 0, 0, .5);
-        }
         .main-menu h1 {
             font-size: 3rem;
             color: #faeec3;
@@ -642,23 +627,6 @@
             margin-left: 3px;
             opacity: 0.9;
         }
-        .layer-tool {
-            float: right;
-            width: 28px;
-            height: 28px;
-            margin: -2px -2px 0 6px;
-            padding: 0;
-            border: 1px solid #86cad9;
-            border-radius: 50%;
-            background: #2a5768;
-            color: #eafbff;
-            font-size: 1rem;
-            line-height: 1;
-            cursor: pointer;
-        }
-        .layer-tool:hover {
-            background: #3a6f82;
-        }
         .grid-7 {
             display: grid;
             grid-template-columns: repeat(7, 1fr);
@@ -769,7 +737,6 @@
         }
         .action-btn.undo { background: #85603f; }
         .action-btn.undo-five { background: #4a6a5e; }
-        .action-btn.clear { background: #4a6a5e; }
         .action-btn.reset { background: #6f3645; }
         .action-btn.exit { background: #5f3c4a; }
 
@@ -871,17 +838,15 @@
             .layer-label small {
                 font-size: 0.8rem;
             }
-            .layer-tool {
-                width: 34px;
-                height: 34px;
-                margin-top: -4px;
-                font-size: 1.1rem;
-            }
-            .rotate-badge {
+            .blank .rotate-badge {
+                display: inline-block;
                 font-size: 0.8rem;
                 background: rgba(0,0,0,0.6);
                 padding: 2px 5px;
                 border-radius: 8px;
+            }
+            .rotate-badge:not(.blank .rotate-badge) {
+                display: none;
             }
             
             .bottom-control-bar {
@@ -1038,25 +1003,6 @@
                 font-size: 1rem;
             }
         }
-
-        /* 移动端：6 个操作按钮固定 3×2，避免 flex 换行结果随屏宽乱跳 */
-        @media (max-width: 768px) {
-            .bottom-control-bar {
-                display: grid;
-                grid-template-columns: repeat(3, 1fr);
-                gap: 8px;
-                padding: 10px 8px;
-            }
-            .bottom-control-bar .action-buttons {
-                display: contents;
-            }
-            .bottom-control-bar .action-btn {
-                width: 100%;
-                min-width: 0;
-                padding: 12px 4px;
-                font-size: 0.8rem;
-            }
-        }
     </style>
 </head>
 <body>
@@ -1065,7 +1011,6 @@
 
     <!-- 主菜单 -->
     <div id="mainMenu" class="screen main-menu">
-        <a class="back-home" href="../../games.html">← 游戏中心</a>
         <h1>🧩 立体迷宫 · 最长通路</h1>
         <div class="menu-card">
             <div class="slider-group">
@@ -1116,7 +1061,7 @@
                 <li> <strong>操作A/B/C层可交换顺序和旋转</strong>，操作顶层和底层不可交换/旋转</li>
                 <li> 所有操作盘面<strong>均可绘制路径</strong></li>
                 <li class="penalty-text"> 点击操作盘面中底层逻辑为障碍的格子，<span style="color:#ff0000; font-weight:bold;">罚时10秒</span>（期间无法操作）</li>
-                <li> 障碍覆盖率15%-45%</li>
+                <li> 障碍覆盖率 25%-60%</li>
             </ul>
             <div class="difficulty-buttons">
                 <button class="difficulty-btn" id="confirmHardBtn">确认开始</button>
@@ -1134,18 +1079,6 @@
         </div>
     </div>
 
-    <!-- 时间到结算弹窗 -->
-    <div id="timeUpModal" class="modal">
-        <div class="modal-content">
-            <h2>⏰ 时间到</h2>
-            <p style="font-size:1.1rem;">本局记录：<strong id="timeUpSteps">0</strong> 步</p>
-            <div style="display:flex; gap:12px; justify-content:center;">
-                <button class="close-modal" id="timeUpHistoryBtn" style="margin-top:10px;">查看记录</button>
-                <button class="close-modal" id="timeUpBackBtn" style="margin-top:10px;">回主菜单</button>
-            </div>
-        </div>
-    </div>
-
     <!-- 规则弹窗 -->
     <div id="rulesModal" class="modal">
         <div class="modal-content">
@@ -1156,7 +1089,7 @@
                     <ul>
                         <li>左键点击格子画路径（必须从起点开始）</li>
                         <li>左键点击层标题可选中当前层，再点击另一层的层标题可交换顺序（仅中间三层）</li>
-                        <li>点击层标题右侧的↻按钮可旋转该层（仅中间三层；PC也可右键）</li>
+                        <li>右键点击层标题可旋转该层（仅中间三层）<span style="color:#ffaa66;">（移动端双击旋转）</span></li>
                     </ul>
                 </li>
                 <li><strong>难度区别：</strong>
@@ -1211,10 +1144,9 @@
             <div class="action-buttons">
                 <button class="action-btn undo" id="undoBtn">↩ 撤销一步</button>
                 <button class="action-btn undo-five" id="undoFiveBtn">↺ 撤销五步</button>
-                <button class="action-btn clear" id="clearPathBtn">⟲ 清空路径</button>
             </div>
             <div class="action-buttons">
-                <button class="action-btn reset" id="resetBoardBtn">⟳ 重置层序</button>
+                <button class="action-btn reset" id="resetPathBtn">⟲ 重置</button>
                 <button class="action-btn" id="submitGameBtn">✅ 提交</button>
                 <button class="action-btn exit" id="exitGameBtn">⏏️ 退出</button>
             </div>
@@ -1274,6 +1206,11 @@
 
             let selectedLayerIndex = -1;
             
+            // 移动端双击检测
+            let tapTimer = null;
+            let pendingLayer = null;
+            const DOUBLE_TAP_DELAY = 300;
+            
             // 层间高亮开关
             let layerHighlightEnabled = true;
 
@@ -1306,10 +1243,6 @@
             const previewModal = document.getElementById('previewModal');
             const closePreviewBtn = document.getElementById('closePreviewBtn');
             const previewContent = document.getElementById('previewContent');
-            const timeUpModal = document.getElementById('timeUpModal');
-            const timeUpSteps = document.getElementById('timeUpSteps');
-            const timeUpHistoryBtn = document.getElementById('timeUpHistoryBtn');
-            const timeUpBackBtn = document.getElementById('timeUpBackBtn');
             const modeIndicator = document.getElementById('modeIndicator');
             
             const gameTimerSpan = document.getElementById('gameTimer');
@@ -1318,8 +1251,7 @@
             const gameGridContainer = document.getElementById('gameGridContainer');
             const undoBtn = document.getElementById('undoBtn');
             const undoFiveBtn = document.getElementById('undoFiveBtn');
-            const clearPathBtn = document.getElementById('clearPathBtn');
-            const resetBoardBtn = document.getElementById('resetBoardBtn');
+            const resetPathBtn = document.getElementById('resetPathBtn');
             const submitGameBtn = document.getElementById('submitGameBtn');
             const exitGameBtn = document.getElementById('exitGameBtn');
 
@@ -1687,10 +1619,10 @@
                     saveHistoryToStorage();
                 }
                 updateHistoryListDisplay();
+                alert('时间到！');
+                mainMenu.classList.remove('hidden');
+                gameScreen.classList.add('hidden');
                 stopInfiniteTimer();
-                const latest = historyRecords[historyRecords.length - 1];
-                timeUpSteps.innerText = latest ? latest.bestLength : 0;
-                timeUpModal.style.display = 'flex';
             }
 
             function newGame(mode, dens, timeMin, infinite) {
@@ -1772,14 +1704,19 @@
                 }
             }
 
-            // 重置层序与旋转（同时清空路径）
-            function resetBoard() {
-                if (!gameActive || penaltyActive || !baseLayers) return;
-                const hadPath = pathPositions.length > 0;
+            function resetToInitial() {
+                if (!baseLayers) return;
                 order = [1, 2, 3];
                 rotations = [0, 0, 0];
-                applyMiddleChange();
-                showMessage(hadPath ? '层序已重置，路径已清空' : '层序已重置');
+                if (currentMode === 'easy') {
+                    currentLayers = rebuildFromBase(baseLayers);
+                } else {
+                    updateBlankLayers();
+                }
+                pathPositions = [];
+                selectedLayerIndex = -1;
+                renderGrid();
+                updateUndoFiveButton();
             }
 
             function applyMiddleChange() {
@@ -1818,15 +1755,54 @@
                 setTimeout(finish, 420);
             }
 
-            // 旋转某个可交换层（仅中间三层），并提示路径是否被清空
-            function rotateLayer(layer) {
-                const slot = currentMode === 'easy' ? layer - 1 : layer - 6;
-                if (slot < 0 || slot > 2) return;
-                const hadPath = pathPositions.length > 0;
-                rotations[slot] = (rotations[slot] + 1) % 4;
-                applyMiddleChange();
-                const deg = rotations[slot] * 90;
-                showMessage(hadPath ? `旋转 ${deg}°，路径已清空` : `旋转 ${deg}°`);
+            // 移动端层标题处理：0.3秒内双击旋转，否则交换
+            function handleMobileLayerTap(layer, labelElement) {
+                const swappable = getSwappableLayers();
+                if (!swappable.includes(layer)) return;
+                
+                if (tapTimer === null) {
+                    tapTimer = setTimeout(() => {
+                        // 超过300ms，执行交换操作
+                        if (pendingLayer !== null) {
+                            if (selectedLayerIndex === -1) {
+                                selectedLayerIndex = pendingLayer;
+                                updateSelectedHighlight();
+                                showMessage(`已选择 ${labelElement.innerText.split(' ')[0]}，点击其他层交换`);
+                            } else if (selectedLayerIndex === pendingLayer) {
+                                selectedLayerIndex = -1;
+                                updateSelectedHighlight();
+                                showMessage('已取消选择');
+                            } else {
+                                const cards = document.querySelectorAll('.layer-card');
+                                const card1 = cards[selectedLayerIndex];
+                                const card2 = cards[pendingLayer];
+                                const slot1 = currentMode === 'easy' ? selectedLayerIndex - 1 : selectedLayerIndex - 6;
+                                const slot2 = currentMode === 'easy' ? pendingLayer - 1 : pendingLayer - 6;
+                                [order[slot1], order[slot2]] = [order[slot2], order[slot1]];
+                                [rotations[slot1], rotations[slot2]] = [rotations[slot2], rotations[slot1]];
+                                if (card1 && card2) {
+                                    animateSwap(card1, card2, applyMiddleChange);
+                                } else {
+                                    applyMiddleChange();
+                                }
+                                selectedLayerIndex = -1;
+                                showMessage('层交换完成');
+                            }
+                            pendingLayer = null;
+                        }
+                        tapTimer = null;
+                    }, DOUBLE_TAP_DELAY);
+                    pendingLayer = layer;
+                } else {
+                    // 第二次点击（300ms内）：执行旋转
+                    clearTimeout(tapTimer);
+                    tapTimer = null;
+                    const slot = currentMode === 'easy' ? layer - 1 : layer - 6;
+                    rotations[slot] = (rotations[slot] + 1) % 4;
+                    applyMiddleChange();
+                    showMessage(`旋转 ${rotations[slot]*90}°`);
+                    pendingLayer = null;
+                }
             }
 
             function handleLayerLabelClick(e) {
@@ -1834,20 +1810,24 @@
                 const label = e.currentTarget;
                 const layer = parseInt(label.dataset.layer);
                 
-                // 只处理可交换的中间三层；PC 与移动端逻辑一致
+                // 移动端：使用200ms判断逻辑
+                if (isMobile()) {
+                    e.stopPropagation();
+                    handleMobileLayerTap(layer, label);
+                    return;
+                }
+                
+                // PC端：交换逻辑
                 const swappable = getSwappableLayers();
                 if (!swappable.includes(layer)) return;
                 
                 if (selectedLayerIndex === -1) {
                     selectedLayerIndex = layer;
                     updateSelectedHighlight();
-                    showMessage('已选择该层，再点另一层即可交换');
                 } else if (selectedLayerIndex === layer) {
                     selectedLayerIndex = -1;
                     updateSelectedHighlight();
-                    showMessage('已取消选择');
                 } else {
-                    const hadPath = pathPositions.length > 0;
                     const cards = document.querySelectorAll('.layer-card');
                     const card1 = cards[selectedLayerIndex];
                     const card2 = cards[layer];
@@ -1857,7 +1837,6 @@
                     [rotations[slot1], rotations[slot2]] = [rotations[slot2], rotations[slot1]];
                     animateSwap(card1, card2, applyMiddleChange);
                     selectedLayerIndex = -1;
-                    showMessage(hadPath ? '层交换完成，路径已清空' : '层交换完成');
                 }
             }
 
@@ -1964,24 +1943,18 @@
                     const swappable = getSwappableLayers();
                     if (swappable.includes(layer)) {
                         label.addEventListener('click', handleLayerLabelClick);
-                        // PC端右键旋转；移动端用层标题上的 ↻ 按钮
+                        // PC端右键旋转
                         if (!isMobile()) {
                             label.addEventListener('contextmenu', (e) => {
                                 if (penaltyActive) return;
                                 e.preventDefault();
                                 e.stopPropagation();
-                                rotateLayer(layer);
+                                const slot = currentMode === 'easy' ? layer - 1 : layer - 6;
+                                rotations[slot] = (rotations[slot] + 1) % 4;
+                                applyMiddleChange();
                             });
                         }
                     }
-                });
-
-                document.querySelectorAll('.layer-tool').forEach(btn => {
-                    btn.addEventListener('click', (e) => {
-                        e.stopPropagation();
-                        if (penaltyActive) return;
-                        rotateLayer(parseInt(btn.dataset.rotate));
-                    });
                 });
                 
                 updateSelectedHighlight();
@@ -2021,16 +1994,16 @@
                     }
                 }
                 
-                const abcHint = getABCLabel(layerIndex);
-                const canRotate = getSwappableLayers().includes(layerIndex);
-                const rotateSlot = currentMode === 'easy' ? layerIndex - 1 : layerIndex - 6;
-                const rotateDeg = canRotate ? rotations[rotateSlot] * 90 : 0;
+                let abcHint = getABCLabel(layerIndex);
+                let rotateHint = '';
+                if (currentMode === 'hard' && layerIndex >= 6 && layerIndex <= 8) {
+                    const slot = layerIndex - 6;
+                    rotateHint = `${rotations[slot]*90}°`;
+                }
                 
                 let html = `<div class="${cardClass}" data-layer-index="${layerIndex}">`;
-                html += `<div class="layer-label" data-layer="${layerIndex}" data-slot="${layerIndex-1}">`;
-                html += `<span class="layer-name">${layerName}</span> <small>${abcHint}</small>`;
-                if (canRotate && rotateDeg) html += `<span class="rotate-badge">${rotateDeg}°</span>`;
-                if (canRotate) html += `<button type="button" class="layer-tool" data-rotate="${layerIndex}" title="旋转 90°" aria-label="旋转该层 90 度">↻</button>`;
+                html += `<div class="layer-label" data-layer="${layerIndex}" data-slot="${layerIndex-1}">${layerName} <small>${abcHint}</small>`;
+                if (rotateHint) html += ` <span class="rotate-badge">${rotateHint}</span>`;
                 html += `</div>`;
                 
                 const gridClass = ROWS === 7 ? 'grid-7' : 'grid-9';
@@ -2183,15 +2156,10 @@
                 }
             }
 
-            // 只清空路径，保留层序与旋转
-            function clearPath() {
+            function resetPath() {
                 if (!gameActive || penaltyActive) return;
-                if (pathPositions.length === 0) return;
-                pathPositions = [];
-                selectedLayerIndex = -1;
-                renderGrid();
+                resetToInitial();
                 updateUndoFiveButton();
-                showMessage('路径已清空');
             }
 
             function updateBestRecord(steps, isValid, currentPath, currentOrder, currentRotations) {
@@ -2492,25 +2460,10 @@
 
             undoBtn.addEventListener('click', undo);
             undoFiveBtn.addEventListener('click', undoFive);
-            clearPathBtn.addEventListener('click', clearPath);
-            resetBoardBtn.addEventListener('click', resetBoard);
+            resetPathBtn.addEventListener('click', resetPath);
             submitGameBtn.addEventListener('click', submitPath);
             exitGameBtn.addEventListener('click', exitGame);
             closePreviewBtn.addEventListener('click', () => { previewModal.style.display = 'none'; });
-
-            timeUpHistoryBtn.addEventListener('click', () => {
-                timeUpModal.style.display = 'none';
-                gameScreen.classList.add('hidden');
-                mainMenu.classList.add('hidden');
-                historyScreen.classList.remove('hidden');
-                updateHistoryListDisplay();
-            });
-
-            timeUpBackBtn.addEventListener('click', () => {
-                timeUpModal.style.display = 'none';
-                gameScreen.classList.add('hidden');
-                mainMenu.classList.remove('hidden');
-            });
             
             window.addEventListener('keydown', (e) => {
                 if (e.key === 'Escape' && previewModal.style.display === 'flex') previewModal.style.display = 'none';
